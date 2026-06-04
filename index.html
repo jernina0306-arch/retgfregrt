@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>互動式 3D 視覺藝術</title>
+  <style>
+    /* 移除網頁預設邊界，並設定深色背景來凸顯 3D 發光感 */
+    body { margin: 0; overflow: hidden; background-color: #0a0a0a; }
+    canvas { display: block; }
+    #info {
+      position: absolute;
+      top: 50px;
+      width: 100%;
+      text-align: center;
+      color: #ffffff;
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      pointer-events: none;
+      opacity: 0.6;
+      letter-spacing: 4px;
+      font-weight: 300;
+    }
+  </style>
+</head>
+<body>
+  <div id="info">MOVE YOUR MOUSE</div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  
+  <script>
+    // 1. 基本設定：建立場景、相機、渲染器
+    const scene = new THREE.Scene();
+    // 設定透視相機 (視野角度, 長寬比, 近裁切面, 遠裁切面)
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    // 2. 建立 3D 幾何體 (環形結) 與材質
+    const geometry = new THREE.TorusKnotGeometry(10, 3, 200, 32);
+    // 使用 PointsMaterial 將實體變成粒子點點，營造數位科技感
+    const material = new THREE.PointsMaterial({
+      color: 0x00ffcc, // 這裡可以更改顏色，例如 0xff0055 是霓虹粉紅
+      size: 0.08
+    });
+    
+    const torusKnot = new THREE.Points(geometry, material);
+    scene.add(torusKnot);
+
+    camera.position.z = 30;
+
+    // 3. 互動邏輯：追蹤滑鼠游標的位置
+    let mouseX = 0;
+    let mouseY = 0;
+    let targetX = 0;
+    let targetY = 0;
+
+    const windowHalfX = window.innerWidth / 2;
+    const windowHalfY = window.innerHeight / 2;
+
+    document.addEventListener('mousemove', (event) => {
+      mouseX = (event.clientX - windowHalfX);
+      mouseY = (event.clientY - windowHalfY);
+    });
+
+    // 4. 動畫迴圈：讓 3D 物件持續動起來
+    function animate() {
+      requestAnimationFrame(animate);
+
+      // 設定目標旋轉角度 (稍微縮小滑鼠移動的影響比例)
+      targetX = mouseX * 0.002;
+      targetY = mouseY * 0.002;
+
+      // 物件的基本自轉
+      torusKnot.rotation.y += 0.005;
+      torusKnot.rotation.x += 0.005;
+
+      // 加入滑鼠互動產生的視差與傾斜
+      torusKnot.rotation.y += 0.05 * (targetX - torusKnot.rotation.y);
+      torusKnot.rotation.x += 0.05 * (targetY - torusKnot.rotation.x);
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    // 5. 視窗縮放適應：確保調整瀏覽器視窗時，3D 畫面不會被拉伸變形
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
